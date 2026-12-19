@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const { getPlanLimits } = require('../utils/planLimits');
 const User = require('../models/User');
 const Admin = require('../models/Admin');
+const TeamMember = require('../models/TeamMember');
 
 // ==================== FOR SELLER DASHBOARD (HTTP-Only Cookie) ====================
 const requireAuth = async (req, res, next) => {
@@ -43,6 +44,28 @@ const protect = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // Team-member sessions: act with the owner's context but under the
+    // member's role. "limited" members are read-only.
+    if (decoded.kind === 'team') {
+      const member = await TeamMember.findOne({ id: decoded.id });
+      if (!member) {
+        return res.status(401).json({ error: 'Team session expired' });
+      }
+      const owner = await User.findOne({ id: member.ownerId }).select('-password');
+      if (!owner || owner.status !== 'active') {
+        return res.status(401).json({ error: 'Store owner inactive' });
+      }
+      req.teamMember = member;
+      req.teamRole = member.role;
+      req.user = owner;
+
+      if (member.role !== 'full' && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+        return res.status(403).json({ error: 'Your team role is read-only', teamRole: member.role });
+      }
+      return next();
+    }
+
     req.user = await User.findOne({ id: decoded.id }).select('-password');
 
     if (!req.user || req.user.status !== 'active') {

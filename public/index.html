@@ -872,7 +872,7 @@ footer{
      set USE_DEMO = false
 ════════════════════════════════════════ */
 const API = {
-  BASE_URL: 'https://bmilink-1.onrender.com/',   // ← swap to production URL
+  BASE_URL: window.location.origin + '/',
   USE_DEMO: false,                              // ← set false when backend is ready
   ENDPOINTS: {
     stats:     '/platform/public-stats',       // returns {totalUsers, activeStores, totalOrders}

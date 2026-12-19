@@ -4,24 +4,29 @@ const express      = require('express');
 const mongoose     = require('mongoose');
 const cors         = require('cors');
 const path         = require('path');
+const fs           = require('fs');
 const cookieParser = require('cookie-parser');
 const helmet       = require('helmet');
 const rateLimit    = require('express-rate-limit');
 const compression  = require('compression');
+const Store        = require('./models/Store');
 
 const app = express();
 
 app.set('trust proxy', 1);
 
 
-app.get('/debug-host', (req, res) => {
-  res.json({
-    hostname: req.hostname,
-    originalUrl: req.originalUrl,
-    subdomains: req.subdomains,
-    fullUrl: req.protocol + '://' + req.get('host')
+// Dev-only helper for inspecting subdomain parsing
+if (process.env.NODE_ENV !== 'production') {
+  app.get('/debug-host', (req, res) => {
+    res.json({
+      hostname: req.hostname,
+      originalUrl: req.originalUrl,
+      subdomains: req.subdomains,
+      fullUrl: req.protocol + '://' + req.get('host')
+    });
   });
-});
+}
 // ─── CORS ────────────────────────────────────────────────────────────────────
 // Support multiple allowed origins (dev + prod) via comma-separated env var
 // ─── CORS ────────────────────────────────────────────────────────────────────
@@ -51,12 +56,14 @@ origin(origin, cb) {
 
 // ─── BODY / COOKIES ──────────────────────────────────────────────────────────
 // Keep JSON limit tight; multipart (images) is handled by multer in routes
+// Webhooks need the raw body for signature verification
+const isRawBody = (req) => req.originalUrl === '/api/webhook/payment' || req.originalUrl.startsWith('/api/payments/webhook');
 app.use((req, res, next) => {
-  if (req.originalUrl === '/api/webhook/payment') return next();
+  if (isRawBody(req)) return next();
   express.json({ limit: '50kb' })(req, res, next);
 });
 app.use((req, res, next) => {
-  if (req.originalUrl === '/api/webhook/payment') return next();
+  if (isRawBody(req)) return next();
   express.urlencoded({ extended: true, limit: '50kb' })(req, res, next);
 });
 app.use(cookieParser());
@@ -157,14 +164,39 @@ const trackLimiter = rateLimit({
   max:      30,          // 30 track events per minute per IP
   message:  { error: 'Tracking rate limit exceeded' },
 });
-app.use('/api/dashboard/track/', trackLimiter);
+app.use('/api/stores/analytics/', trackLimiter);
 
 // ─── STATIC FILES ────────────────────────────────────────────────────────────
+// Payment page lives in pages/ (markup only; logic is in /js/controllers)
+app.get('/payment.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'pages', 'payment.html'));
+});
+
 // ─── STATIC FILES (move this BEFORE the SPA fallback) ───
+app.get('/product.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'pages', 'product.html'));
+});
+
+app.get('/store.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'pages', 'store.html'));
+});
+
+app.get('/seller-dashboard.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'pages', 'seller-dashboard.html'));
+});
+
+app.get('/index.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'pages', 'index.html'));
+});
+
 app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: process.env.NODE_ENV === 'production' ? '1d' : 0,
   index: false, // Don't automatically serve index.html
 }));
+
+// Modular frontend assets (pages/ is served through explicit routes below)
+app.use('/js', express.static(path.join(__dirname, 'js')));
+app.use('/css', express.static(path.join(__dirname, 'css')));
 
 // ─── API ROUTES ───
 app.use('/api', require('./routes'));
@@ -176,15 +208,31 @@ app.get('/health', (req, res) => {
 
 // ─── SPECIFIC HTML FILES FIRST ───
 app.get('/seller-dashboard.html', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'seller-dashboard.html'));
+  res.sendFile(path.join(__dirname, 'pages', 'seller-dashboard.html'));
 });
 
 app.get('/auth-user.html', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'auth-user.html'));
+  res.sendFile(path.join(__dirname, 'pages', 'auth-user.html'));
+});
+
+app.get('/reset-password', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'reset-password.html'));
+});
+
+app.get('/team-login', (req, res) => {
+  res.sendFile(path.join(__dirname, 'pages', 'team-login.html'));
+});
+
+app.get('/referrals', (req, res) => {
+  res.sendFile(path.join(__dirname, 'pages', 'referrals.html'));
+});
+
+app.get('/store-theme', (req, res) => {
+  res.sendFile(path.join(__dirname, 'pages', 'store-theme.html'));
 });
 
 app.get('/index.html', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  res.sendFile(path.join(__dirname, 'pages', 'index.html'));
 });
 
 
@@ -204,11 +252,43 @@ app.use((req, res, next) => {
 
     if (slug && slug.length > 2 && !['www', 'bmilink', 'admin'].includes(slug)) {
       console.log(`[Subdomain] Serving store for: ${slug}`);
-      return res.sendFile(path.join(__dirname, 'public', 'store.html'));
+      return res.sendFile(path.join(__dirname, 'pages', 'store.html'));
     }
   }
 
   next();
+});
+
+// ====================== CUSTOM DOMAINS ======================
+// Serve a seller's storefront when their own domain hits the app.
+// (Store.customDomain was saved from the dashboard but never routed.)
+let storeHtmlCache = null;
+function storeHtmlFor(slug) {
+  if (storeHtmlCache === null) {
+    storeHtmlCache = fs.readFileSync(path.join(__dirname, 'pages', 'store.html'), 'utf8');
+  }
+  // store.html resolves its slug from window.STORE_SLUG first
+  return storeHtmlCache.replace('</head>', `<script>window.STORE_SLUG=${JSON.stringify(slug)};</script></head>`);
+}
+
+app.use(async (req, res, next) => {
+  try {
+    if (req.path.startsWith('/api') || req.path.includes('.')) return next();
+
+    const hostname = req.hostname.toLowerCase();
+    const baseDomain = (process.env.BASE_DOMAIN || 'bmilink.com').toLowerCase();
+    if (hostname === baseDomain || hostname === `www.${baseDomain}` || hostname.endsWith(`.${baseDomain}`)) return next();
+    if (hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(hostname)) return next();
+    if (req.path !== '/') return next();
+
+    const store = await Store.findOne({ customDomain: hostname, customDomainActive: true }).select('slug').lean();
+    if (!store) return next();
+
+    console.log(`[Custom domain] Serving store for: ${store.slug} (${hostname})`);
+    return res.type('html').send(storeHtmlFor(store.slug));
+  } catch (err) {
+    next(err);
+  }
 });
 
 
@@ -218,7 +298,7 @@ app.get('*', (req, res) => {
   if (req.path.includes('.')) {
     return res.status(404).send('File not found');
   }
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+  res.sendFile(path.join(__dirname, 'pages', 'index.html'));
 });
 // ─── DATABASE ────────────────────────────────────────────────────────────────
 const MONGO_URI = process.env.MONGODB_URI;
@@ -269,8 +349,9 @@ app.use((err, req, res, _next) => {
   if (err.message?.startsWith('CORS:')) {
     return res.status(403).json({ error: err.message });
   }
-  console.error('[Server] Unhandled error:', err);
-  res.status(500).json({ error: 'Internal server error' });
+  const status = err.status || 500;
+  if (status >= 500) console.error('[Server] Unhandled error:', err);
+  res.status(status).json({ error: status >= 500 ? 'Internal server error' : err.message });
 });
 
 // ─── START ───────────────────────────────────────────────────────────────────

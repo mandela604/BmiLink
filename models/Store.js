@@ -80,6 +80,11 @@ const StoreSchema = new mongoose.Schema({
   customDomain:       { type: String, default: '', trim: true, lowercase: true, maxlength: 200 },
   customDomainActive: { type: Boolean, default: false },
 
+  // ── Storefront theme (seller customization) ──
+  theme: {
+    accent: { type: String, default: '#00e27a', match: /^#[0-9a-fA-F]{6}$/ },
+  },
+
   // ── Plan (denormalised for fast reads on every store-page request) ──
   // Updated whenever the owner's plan changes
   plan:         { type: String, enum: ['free', 'pro', 'business'], default: 'free' },

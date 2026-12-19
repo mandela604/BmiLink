@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team login — BmiLink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="card">
+  <div class="brand">Bmi<span>Link</span></div>
+  <h1>Team login</h1>
+  <p class="sub">Sign in with the WhatsApp number and password your store owner gave you.</p>
+
+  <div id="msg" class="msg"></div>
+
+  <form id="teamForm">
+    <div class="field">
+      <label for="wa">WhatsApp number</label>
+      <input id="wa" inputmode="tel" autocomplete="username" placeholder="08031234567">
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
+    </div>
+    <div class="field">
+      <label for="storeId">Store ID (only if you belong to several)</label>
+      <input id="storeId" placeholder="optional">
+    </div>
+    <button id="submitBtn" type="submit">Sign in</button>
+  </form>
+
+  <div class="foot">Store owner? <a href="/auth-user.html">Log in here</a></div>
+</div>
+<script type="module" src="/js/controllers/team-login-controller.js"></script>
+</body>
+</html>

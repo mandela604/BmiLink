@@ -17,13 +17,15 @@ const AuditLog = require('../models/AuditLog');
 const PlatformSettings = require('../models/PlatformSettings');
 const Plan = require('../models/Plan');
 const Coupon = require('../models/Coupon');
+const referralController = require('../controllers/referralController');
+const referralValidators = require('../validators/referralValidators');
+const validate = require('../middleware/validate');
 const Admin = require('../models/Admin');
 const Product = require('../models/Product');
 const Category = require('../models/Category');
 const Settings = require('../models/Settings');
 const OrderLog = require('../models/OrderLog');
 const Contact = require('../models/Contact');
-const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 
 
@@ -201,6 +203,9 @@ router.put('/users/:id/plan', protectAdmin, async (req, res, next) => {
     );
 
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    // Keep the denormalised plan on the owner's stores in sync
+    await Store.updateMany({ ownerId: user.id }, { plan, planExpiry: user.planExpiresAt });
 
     logAction(req.admin, 'Plan Changed', user.name, `Changed to ${plan}`, req.ip);
     res.json({ success: true, data: user });
@@ -1277,42 +1282,36 @@ router.post('/coupons/:id/toggle', protectAdmin, async (req, res, next) => {
   }
 });
 
+// ====================== REFERRALS ======================
+// GET /api/admin/referrals
+router.get('/referrals', protectAdmin, referralController.adminList);
+
+// POST /api/admin/referrals  { userId, rewardDays?, maxUses? }
+router.post('/referrals', protectAdmin, referralValidators.assign, validate, referralController.adminAssign);
+
+// PUT /api/admin/referrals/:id/toggle
+router.put('/referrals/:id/toggle', protectAdmin, referralController.adminToggle);
+
 
 
 // ====================== ADMIN AUTH ======================
 
 // POST /api/admin/auth/login
 router.post('/auth/login', async (req, res) => {
-  console.log('[ADMIN LOGIN] 1 - Request received');
-  console.log('[ADMIN LOGIN] 2 - Email:', req.body.email);
-  
   try {
     const { email, password } = req.body;
-    
-    console.log('[ADMIN LOGIN] 3 - Finding admin...');
+
     const admin = await Admin.findOne({ email: email.toLowerCase().trim() }).select('+password');
-    console.log('[ADMIN LOGIN] 4 - Admin found:', admin ? 'YES' : 'NO');
-    
     if (!admin) {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
-    
-    console.log('[ADMIN LOGIN] 5 - Comparing password...');
+
     const isMatch = await admin.comparePassword(password);
-    console.log('[ADMIN LOGIN] 6 - Password match result:', isMatch);
-    
     if (!isMatch) {
-      console.log('[ADMIN LOGIN] 7 - Password mismatch');
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
-    
-    console.log('[ADMIN LOGIN] 8 - Generating token...');
-    console.log('[ADMIN LOGIN] 9 - JWT_ADMIN_SECRET exists?', !!process.env.JWT_ADMIN_SECRET);
-    
+
     const token = jwt.sign({ id: admin.id }, process.env.JWT_ADMIN_SECRET, { expiresIn: '7d' });
-    console.log('[ADMIN LOGIN] 10 - Token generated');
-    
-    console.log('[ADMIN LOGIN] 11 - Setting cookie...');
     res.cookie('adminToken', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -1320,11 +1319,9 @@ router.post('/auth/login', async (req, res) => {
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
     
-    console.log('[ADMIN LOGIN] 12 - Saving admin...');
     admin.lastLogin = new Date();
     await admin.save();
-    
-    console.log('[ADMIN LOGIN] 13 - Sending response');
+
     res.json({
       success: true,
       admin: {
@@ -1335,9 +1332,8 @@ router.post('/auth/login', async (req, res) => {
       },
     });
   } catch (err) {
-    console.error('[ADMIN LOGIN] ERROR at step:', err.message);
-    console.error('[ADMIN LOGIN] Full error:', err);
-    res.status(500).json({ success: false, message: err.message });
+    console.error('[ADMIN LOGIN]', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
   }
 });
 
@@ -1355,68 +1351,30 @@ router.get('/auth/me', protectAdmin, async (req, res) => {
 });
 
 
-// TEMPORARY: Reset super admin password
-// TEMPORARY: Reset super admin password - FIXED
-/*router.get('/reset-super-admin-password', async (req, res) => {
+// POST /api/admin/auth/setup
+// One-time bootstrap: creates the first super admin, only while no admin exists.
+router.post('/auth/setup', async (req, res) => {
   try {
-    const admin = await Admin.findOne({ email: 'blessedmandela@gmail.com' }).select('+password');
-    if (!admin) {
-      return res.status(404).json({ error: 'Admin not found' });
+    if (await Admin.exists({})) {
+      return res.status(403).json({ success: false, message: 'Admin already exists' });
     }
-
-    // Important: Bypass pre-save hook by using updateOne
-    const newHashedPassword = await bcrypt.hash('Mandela22!', 12);
-
-    await Admin.updateOne(
-      { email: 'blessedmandela@gmail.com' },
-      { $set: { password: newHashedPassword, lastLogin: null } }
-    );
-
-    console.log('✅ Super Admin password reset successfully (single hash)');
-    res.json({ 
-      success: true, 
-      message: 'Password reset successful - Use Mandela22!',
-      email: 'blessedmandela@gmail.com'
-    });
-  } catch (err) {
-    console.error('Reset error:', err);
-    res.status(500).json({ error: err.message });
-  }
-}); */
-
-// TEMPORARY — delete after first use
-/*router.get('/setup-first-admin', async (req, res) => {
-  try {
-    const existing = await Admin.findOne({ role: 'super_admin' });
-    if (existing) {
-      return res.json({ message: 'Super admin already exists' });
+    const { name, email, password } = req.body;
+    if (!name || !email || !password || password.length < 8) {
+      return res.status(400).json({ success: false, message: 'name, email and a password of 8+ characters are required' });
     }
-
-    const hashedPassword = await bcrypt.hash('Mandela22!', 12);
-
     const admin = await Admin.create({
       id: uuidv4(),
-      name: 'Super Admin',
-      email: 'blessedmandela@gmail.com',
-      password: hashedPassword,
+      name,
+      email: email.toLowerCase().trim(),
+      password, // hashed by the Admin model pre-save hook
       role: 'super_admin',
       status: 'active',
     });
-
-    console.log('✅ Super Admin created successfully');
-    res.json({ 
-      success: true, 
-      message: 'Admin created',
-      email: admin.email,
-      password: 'Mandela22!' 
-    });
+    res.status(201).json({ success: true, admin: { id: admin.id, email: admin.email, role: admin.role } });
   } catch (err) {
-    console.error('Setup error:', err);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ success: false, message: err.message });
   }
 });
-
-https://bmilink.com/api/admin/setup-first-admin,*/
 
 
 module.exports = router;

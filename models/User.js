@@ -35,16 +35,31 @@ const UserSchema = new mongoose.Schema({
 pendingPlan:     { type: String, default: null },
 lastPaystackRef: { type: String, default: null },
 
+  // Google OAuth
+  googleSub: { type: String, unique: true, sparse: true },
+  avatar:    { type: String, default: '' },
+
+  // Referrals
+  referralCode: { type: String, uppercase: true, trim: true },
+  referredBy:   { type: String, default: '' },
+  bonusDays:    { type: Number, default: 0, min: 0 },
+
 }, { timestamps: true, versionKey: false, });
+
+UserSchema.index({ referralCode: 1 }, { unique: true, sparse: true });
 
 // Hash password before save
 // Hash password before save
 // Hash password before save
 // Hash password before save
 UserSchema.pre('save', async function() {
+  if (this.isModified('name') || !this.initials) {
+    this.initials = this.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  }
   if (!this.isModified('password')) return;
+  // OAuth accounts carry a marker instead of a real password
+  if (this.password.startsWith('oauth$')) return;
   this.password = await bcrypt.hash(this.password, 12);
-  this.initials = this.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
 });
 
 // Compare password

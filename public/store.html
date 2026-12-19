@@ -599,7 +599,32 @@ function showFatalError(msg) {
 }
 
 /* ── APPLY STORE SETTINGS ── */
+/* ── Apply the seller's storefront theme ── */
+function applyTheme() {
+  const accent = (STORE_CFG.theme && STORE_CFG.theme.accent) || '';
+  if (!/^#[0-9a-fA-F]{6}$/.test(accent)) return;
+  const root = document.documentElement.style;
+  root.setProperty('--accent', accent);
+  root.setProperty('--accent-dark', shadeHex(accent, -0.2));
+  root.setProperty('--accent-dim', hexToRgba(accent, 0.12));
+}
+
+function shadeHex(hex, factor) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (shift) => {
+    const v = (n >> shift) & 255;
+    return Math.max(0, Math.min(255, Math.round(v * (1 + factor))));
+  };
+  return '#' + [16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('');
+}
+
+function hexToRgba(hex, alpha) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
+}
+
 function applyStoreSettings() {
+  applyTheme();
   document.getElementById('verifiedBadge').style.display = STORE_CFG.verified ? '' : 'none';
   const s     = STORE_CFG.settings || {};
   const name  = s.storeName  || STORE_CFG.name  || 'Our Store';

@@ -318,7 +318,7 @@ router.get('/overview/stats', protect, async (req, res) => {
   try {
     const store = await activeStore(req.user.id);
 
-    const [productCount, cartCount] = await Promise.all([
+    const [productCount, cartCount, liveStores] = await Promise.all([
       Product.countDocuments({ storeId: store.id, status: 'active' }),
       CartSession.countDocuments({ storeId: store.id }),
       Store.countDocuments({ status: 'live' })
@@ -348,7 +348,7 @@ router.get('/overview/stats', protect, async (req, res) => {
       orderTaps7d:    orders7.reduce((a, b) => a + b, 0),
       activeProducts: productCount,
       cartSessions:   cartCount,
-      liveStores: liveStoresCount,
+      liveStores,
       chartData:      { visits: visits7, orders: orders7 },
     });
   } catch (err) {
@@ -1789,6 +1789,24 @@ router.delete(
 // ─────────────────────────────────────────────────────────────────────────────
 //  SETTINGS
 // ─────────────────────────────────────────────────────────────────────────────
+
+// PUT /api/dashboard/settings/theme
+router.put(
+  '/settings/theme',
+  protect,
+  [body('accent').matches(/^#[0-9a-fA-F]{6}$/).withMessage('accent must be a hex color like #00e27a')],
+  async (req, res) => {
+    if (!validate(req, res)) return;
+    try {
+      const store = await activeStore(req.user.id);
+      store.theme = { ...(store.theme || {}), accent: req.body.accent.toLowerCase() };
+      await store.save();
+      res.json({ success: true, theme: store.theme });
+    } catch (err) {
+      errRes(res, err);
+    }
+  }
+);
 
 // GET /api/dashboard/settings
 router.get('/settings', protect, async (req, res) => {

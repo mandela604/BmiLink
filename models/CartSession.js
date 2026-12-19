@@ -13,6 +13,8 @@ const CartSessionSchema = new mongoose.Schema({
   emojis: [{ type: String }],
   total: { type: Number, default: 0 },
   sent: { type: Boolean, default: false },
+  action: { type: String, default: 'cart_used' },
+  ipHash: { type: String, default: '' },
 }, { timestamps: true });
 
 CartSessionSchema.index({ id: 1 });

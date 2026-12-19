@@ -310,18 +310,38 @@ router.post('/analytics/order-tap', [
 // 9. POST /api/orders
 router.post('/orders', async (req, res, next) => {
   try {
+    const { storeId, items = [], total, buyerName, buyerWa, note } = req.body;
+
+    if (!storeId) {
+      return res.status(400).json({ success: false, message: 'storeId is required' });
+    }
+
+    const safeItems = (Array.isArray(items) ? items : []).map(i => ({
+      productId: i.productId || '',
+      name:  i.name || '',
+      price: Number(i.price) || 0,
+      qty:   Number(i.qty) || 1,
+      emoji: i.emoji || '📦',
+    }));
+    const computedTotal = safeItems.reduce((sum, i) => sum + i.price * i.qty, 0);
+
     const order = await Order.create({
-      ...req.body,
+      storeId,
+      items: safeItems,
+      total: Number.isFinite(Number(total)) ? Number(total) : computedTotal,
+      buyerName: buyerName || '',
+      buyerWa: buyerWa || '',
+      note: note || '',
       orderId: 'ORD-' + Date.now().toString(36).toUpperCase(),
-      status: 'pending'
+      status: 'pending',
     });
 
     // Log activity
     Activity.create({
-      storeId: req.body.storeId,
+      storeId,
       type: 'order',
-      productId: req.body.productId,
-      ipHash: hashIP(req.ip)
+      productId: safeItems[0]?.productId,
+      ipHash: hashIP(req.ip),
     }).catch(() => {});
 
     res.status(201).json({ success: true, data: order });
@@ -342,22 +362,36 @@ router.get('/orders/track/:orderId', async (req, res, next) => {
   }
 });
 
-// 11. POST /api/cart/session (Optional - for cart persistence)
 // 11. POST /api/cart/session — Track Cart Usage
 router.post('/cart/session', async (req, res) => {
   try {
-    const { storeSlug, action, itemCount } = req.body;
+    const { storeSlug, action, items, total, productId } = req.body;
 
     const store = await Store.findOne({ slug: storeSlug });
     if (!store) return res.json({ success: true });
 
-    // Save cart session
+    let cartItems = (Array.isArray(items) ? items : []).map(i => ({
+      id:    i.id || i.productId || '',
+      name:  i.name || '',
+      price: Number(i.price) || 0,
+      emoji: i.emoji || '📦',
+    }));
+
+    // The storefront sometimes only sends a productId (single add-to-cart tap)
+    if (!cartItems.length && productId) {
+      const product = await Product.findOne({ id: productId, storeId: store.id }).lean();
+      if (product) {
+        cartItems = [{ id: product.id, name: product.name, price: product.price, emoji: product.emoji || '📦' }];
+      }
+    }
+
     await CartSession.create({
       storeId: store.id,
       action: action || 'cart_used',
-      itemCount: itemCount || 0,
+      items: cartItems,
+      emojis: cartItems.map(i => i.emoji).filter(Boolean),
+      total: Number.isFinite(Number(total)) ? Number(total) : cartItems.reduce((s, i) => s + i.price, 0),
       ipHash: hashIP(req.ip),
-      sessionId: 'cart_' + Date.now()
     });
 
     res.json({ success: true });

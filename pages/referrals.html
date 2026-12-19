@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Referrals — BmiLink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="card">
+  <div class="brand">Bmi<span>Link</span></div>
+  <h1>Referrals</h1>
+  <p class="sub">Share your code. When someone signs up with it, you bank bonus days that are added to your next paid plan.</p>
+
+  <div id="msg" class="msg"></div>
+
+  <div class="code-box">
+    <code id="code">…</code>
+    <button id="copyBtn" type="button">Copy</button>
+  </div>
+  <div class="stats" id="stats">Loading…</div>
+
+  <hr class="sep">
+
+  <h1 style="font-size:16px">Have a code?</h1>
+  <p class="sub">Apply someone else's referral code once.</p>
+  <form id="redeemForm">
+    <div class="field">
+      <label for="redeemInput">Referral code</label>
+      <input id="redeemInput" placeholder="BMI-XXXXXX" autocomplete="off">
+    </div>
+    <button id="redeemBtn" type="submit">Apply code</button>
+  </form>
+
+  <div class="foot"><a href="/seller-dashboard.html">Back to dashboard</a></div>
+</div>
+<script type="module" src="/js/controllers/referral-controller.js"></script>
+</body>
+</html>

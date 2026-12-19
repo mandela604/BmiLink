@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>StoreLink Admin — Platform Control</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Bricolage+Grotesque:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --g:#00e27a;--gd:#00b85e;--gdim:rgba(0,226,122,.1);
+  --red:#ff4560;--rdim:rgba(255,69,96,.12);
+  --yellow:#f5c842;--ydim:rgba(245,200,66,.12);
+  --blue:#3d9cff;--bdim:rgba(61,156,255,.12);
+  --purple:#8b95a8;--pdim:rgba(139,149,168,.12);
+  --orange:#f97316;--odim:rgba(249,115,22,.12);
+  --teal:#14b8a6;--tdim:rgba(20,184,166,.12);
+  --bg:#06070a;--s1:#0d0f12;--s2:#131519;--s3:#191c21;--s4:#1e2128;
+  --bd:#22262e;--bd2:#2c3040;
+  --tx:#eceef4;--t2:#9499a8;--t3:#555b70;
+  --fh:'Bricolage Grotesque',sans-serif;
+  --fb:'DM Sans',sans-serif;
+  --fm:'DM Mono',monospace;
+  --sb:238px;--tb:56px;
+}
+body{font-family:var(--fb);background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:4px;}
+
+.tb{position:fixed;top:0;left:0;right:0;height:var(--tb);background:rgba(13,15,18,.96);backdrop-filter:blur(18px);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 16px;gap:12px;z-index:500;}
+.tb-logo{font-family:var(--fh);font-size:16px;font-weight:800;color:var(--g);letter-spacing:-.3px;display:flex;align-items:center;gap:7px;}
+.tb-logo-admin{background:var(--rdim);color:var(--red);font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;letter-spacing:.07em;text-transform:uppercase;border:1px solid rgba(255,69,96,.22);}
+.tb-sep{width:1px;height:22px;background:var(--bd);}
+.tb-env{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:20px;background:var(--ydim);color:var(--yellow);border:1px solid rgba(245,200,66,.2);}
+.tb-search{flex:1;max-width:320px;position:relative;}
+.tb-search input{width:100%;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:7px 12px 7px 34px;color:var(--tx);font-family:var(--fb);font-size:12px;outline:none;transition:border-color .2s;}
+.tb-search input:focus{border-color:var(--g);}
+.tb-search input::placeholder{color:var(--t3);}
+.tb-search-ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--t3);pointer-events:none;}
+.tb-r{margin-left:auto;display:flex;align-items:center;gap:10px;}
+.tb-notif-btn{position:relative;width:32px;height:32px;border-radius:8px;background:var(--s2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;transition:border-color .2s;}
+.tb-notif-btn:hover{border-color:var(--g);}
+.tb-notif-dot{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--red);border:1.5px solid var(--s1);}
+.tb-av{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#5b6474,#8b95a8);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;cursor:pointer;border:2px solid var(--bd2);}
+.tb-uname{font-family:var(--fh);font-size:12px;font-weight:700;display:none;}
+@media(min-width:640px){.tb-uname{display:block;}}
+.hb{width:32px;height:32px;border-radius:8px;background:var(--s2);border:1px solid var(--bd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;flex-shrink:0;transition:border-color .2s;}
+.hb:hover{border-color:var(--g);}
+.hb span{display:block;width:14px;height:1.5px;background:var(--tx);border-radius:2px;transition:all .22s;}
+.hb.open span:nth-child(1){transform:translateY(5.5px) rotate(45deg);}
+.hb.open span:nth-child(2){opacity:0;}
+.hb.open span:nth-child(3){transform:translateY(-5.5px) rotate(-45deg);}
+
+.sb-bd{display:none;position:fixed;inset:0;top:var(--tb);z-index:390;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);}
+.sb-bd.show{display:block;}
+.sb{position:fixed;top:var(--tb);left:0;bottom:0;width:var(--sb);background:var(--s1);border-right:1px solid var(--bd);z-index:400;display:flex;flex-direction:column;overflow-y:auto;transform:translateX(-110%);transition:transform .28s cubic-bezier(.4,0,.2,1);}
+.sb.open{transform:translateX(0);}
+.sb-inner{padding:8px;}
+.sb-grp{font-size:9px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--t3);padding:12px 8px 5px;}
+.sb-item{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600;color:var(--t2);transition:all .14s;margin-bottom:1px;border:1px solid transparent;position:relative;}
+.sb-item:hover{background:var(--s2);color:var(--tx);}
+.sb-item.active{background:var(--gdim);color:var(--g);border-color:rgba(0,226,122,.12);}
+.sb-ic{font-size:14px;width:18px;text-align:center;flex-shrink:0;}
+.sb-badge{margin-left:auto;font-size:9px;font-weight:700;padding:2px 6px;border-radius:20px;}
+.sb-badge.r{background:var(--rdim);color:var(--red);border:1px solid rgba(255,69,96,.2);}
+.sb-badge.g{background:var(--gdim);color:var(--g);}
+.sb-badge.y{background:var(--ydim);color:var(--yellow);}
+.sb-footer{padding:12px;border-top:1px solid var(--bd);margin-top:auto;flex-shrink:0;}
+.sb-health{background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:11px 12px;}
+.sb-health-lbl{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t3);margin-bottom:7px;}
+.sb-health-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+.sb-health-k{font-size:11px;color:var(--t2);}
+.sb-health-v{font-size:11px;font-weight:700;}
+.sb-health-v.g{color:var(--g);}
+
+.main{margin-top:var(--tb);padding:20px 16px 60px;transition:margin-left .28s;}
+@media(min-width:768px){
+  .sb{transform:translateX(0);}
+  .sb-bd{display:none!important;}
+  .main{margin-left:var(--sb);padding:22px 24px 60px;}
+  .hb{display:none!important;}
+}
+
+.page{display:none;}
+.page.active{display:block;animation:pgIn .22s ease both;}
+@keyframes pgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap;}
+.ph-title{font-family:var(--fh);font-size:22px;font-weight:800;letter-spacing:-.3px;}
+.ph-sub{font-size:12px;color:var(--t2);margin-top:3px;}
+.ph-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:8px;cursor:pointer;font-family:var(--fb);font-weight:700;border:none;transition:all .16s;white-space:nowrap;}
+.btn-sm{padding:7px 13px;font-size:11px;}
+.btn-md{padding:9px 16px;font-size:12px;}
+.btn-lg{padding:11px 20px;font-size:13px;}
+.btn-g{background:var(--g);color:#000;}
+.btn-g:hover{background:var(--gd);}
+.btn-ghost{background:var(--s2);color:var(--tx);border:1px solid var(--bd);}
+.btn-ghost:hover{border-color:var(--g);color:var(--g);}
+.btn-red{background:var(--rdim);color:var(--red);border:1px solid rgba(255,69,96,.3);}
+.btn-red:hover{background:var(--red);color:#fff;}
+.btn-yellow{background:var(--ydim);color:var(--yellow);border:1px solid rgba(245,200,66,.3);}
+.btn-blue{background:var(--bdim);color:var(--blue);border:1px solid rgba(61,156,255,.3);}
+.btn-blue:hover{background:var(--blue);color:#fff;}
+.btn-purple{background:var(--pdim);color:var(--purple);border:1px solid rgba(139,149,168,.3);}
+
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:14px;}
+.ch{padding:13px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.ct{font-family:var(--fh);font-size:13px;font-weight:700;}
+.cs{font-size:11px;color:var(--t2);margin-top:2px;}
+.cb{padding:14px 16px;}
+
+.badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:20px;font-size:10px;font-weight:700;gap:4px;}
+.bg{background:var(--gdim);color:var(--g);}
+.br{background:var(--rdim);color:var(--red);}
+.by{background:var(--ydim);color:var(--yellow);}
+.bb{background:var(--bdim);color:var(--blue);}
+.bp{background:var(--pdim);color:var(--purple);}
+.bo{background:var(--odim);color:var(--orange);}
+.bt{background:var(--tdim);color:var(--teal);}
+.bm{background:var(--s3);color:var(--t2);}
+
+.fg{margin-bottom:12px;}
+.fl{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);margin-bottom:5px;}
+.fi,.fs,.ft{width:100%;background:var(--s2);border:1.5px solid var(--bd);border-radius:8px;padding:9px 12px;color:var(--tx);font-family:var(--fb);font-size:13px;outline:none;transition:border-color .2s;-webkit-appearance:none;}
+.fi:focus,.fs:focus,.ft:focus{border-color:var(--g);}
+.fs option{background:var(--s2);}
+.ft{resize:vertical;min-height:72px;line-height:1.5;}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.fhint{font-size:10px;color:var(--t3);margin-top:4px;line-height:1.4;}
+
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+@media(min-width:640px){.sg{grid-template-columns:repeat(4,1fr);}}
+.sc{background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:14px;position:relative;overflow:hidden;transition:border-color .2s;}
+.sc:hover{border-color:var(--bd2);}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--c,var(--g));}
+.sib{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;margin-bottom:10px;}
+.sv{font-family:var(--fh);font-size:22px;font-weight:800;line-height:1;margin-bottom:3px;}
+.sl{font-size:10px;color:var(--t2);font-weight:600;}
+.schg{position:absolute;top:10px;right:10px;font-size:9px;font-weight:700;padding:2px 6px;border-radius:20px;}
+.cup{background:var(--gdim);color:var(--g);}
+.cdn{background:var(--rdim);color:var(--red);}
+
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+th{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);padding:10px 12px;text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap;}
+td{padding:11px 12px;font-size:12px;border-bottom:1px solid var(--bd);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,.015);}
+.td-main{font-weight:700;font-size:13px;}
+.td-sub{font-size:10px;color:var(--t2);margin-top:2px;}
+.tbl-acts{display:flex;gap:5px;}
+.ia{width:26px;height:26px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all .14s;}
+.ia:hover{border-color:var(--g);color:var(--g);}
+.ia.del:hover{border-color:var(--red);color:var(--red);}
+.ia.warn:hover{border-color:var(--yellow);color:var(--yellow);}
+
+/* PAGINATION */
+.pgn{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--bd);flex-wrap:wrap;gap:8px;}
+.pgn-info{font-size:11px;color:var(--t2);}
+.pgn-btns{display:flex;align-items:center;gap:4px;}
+.pgn-btn{width:30px;height:30px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;transition:all .14s;font-family:var(--fb);}
+.pgn-btn:hover{border-color:var(--g);color:var(--g);}
+.pgn-btn.active{background:var(--g);color:#000;border-color:var(--g);}
+.pgn-btn:disabled{opacity:.3;cursor:default;}
+.pgn-select{background:var(--s2);border:1px solid var(--bd);border-radius:6px;padding:4px 8px;color:var(--tx);font-family:var(--fb);font-size:11px;outline:none;}
+
+.bar-chart{display:flex;align-items:flex-end;gap:4px;height:80px;}
+.bc-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.bc-bar{width:100%;border-radius:3px 3px 0 0;min-height:2px;cursor:pointer;transition:opacity .2s;}
+.bc-bar:hover{opacity:.7;}
+.bc-lbl{font-size:8px;color:var(--t3);}
+
+.prog-bg{height:4px;background:var(--bd);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:3px;transition:width .5s ease;}
+
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:700;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s;backdrop-filter:blur(7px);}
+.modal-bg.open{opacity:1;pointer-events:all;}
+.modal-sh{background:var(--s1);border:1px solid var(--bd);border-radius:20px 20px 0 0;width:100%;max-width:580px;max-height:92vh;overflow-y:auto;transform:translateY(40px);opacity:0;transition:all .26s cubic-bezier(.4,0,.2,1);}
+.modal-bg.open .modal-sh{transform:translateY(0);opacity:1;}
+.modal-sh::-webkit-scrollbar{width:3px;}
+.modal-sh::-webkit-scrollbar-thumb{background:var(--bd2);}
+.mhdl{width:32px;height:3px;background:var(--bd2);border-radius:2px;margin:11px auto 0;}
+.mhd{padding:14px 18px 12px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;}
+.mht{font-family:var(--fh);font-size:16px;font-weight:800;}
+.mx{width:28px;height:28px;border-radius:50%;background:var(--s2);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--t2);cursor:pointer;}
+.mb{padding:16px 18px;}
+.mft{padding:12px 18px;border-top:1px solid var(--bd);display:flex;gap:8px;justify-content:flex-end;position:sticky;bottom:0;background:var(--s1);}
+
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--bd);}
+.tog-row:last-child{border-bottom:none;}
+.tog-lbl{font-size:12px;font-weight:600;}
+.tog-sub{font-size:10px;color:var(--t2);margin-top:2px;}
+.tog{position:relative;width:38px;height:21px;cursor:pointer;flex-shrink:0;}
+.tog input{display:none;}
+.tog-tr{width:100%;height:100%;background:var(--bd2);border-radius:20px;transition:background .2s;display:flex;align-items:center;padding:0 3px;}
+.tog input:checked+.tog-tr{background:var(--g);}
+.tog-th{width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .2s;}
+.tog input:checked+.tog-tr .tog-th{transform:translateX(17px);}
+
+.seg{display:flex;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:3px;gap:2px;}
+.seg-btn{flex:1;padding:6px 10px;border-radius:6px;border:none;background:transparent;font-family:var(--fb);font-size:11px;font-weight:700;color:var(--t2);cursor:pointer;transition:all .14s;white-space:nowrap;}
+.seg-btn.active{background:var(--s3);color:var(--tx);}
+
+.info{border-radius:8px;padding:10px 13px;display:flex;gap:9px;align-items:flex-start;margin-bottom:12px;}
+.info.y{background:var(--ydim);border:1px solid rgba(245,200,66,.2);}
+.info.g{background:var(--gdim);border:1px solid rgba(0,226,122,.2);}
+.info.r{background:var(--rdim);border:1px solid rgba(255,69,96,.2);}
+.info.b{background:var(--bdim);border:1px solid rgba(61,156,255,.2);}
+.info.p{background:var(--pdim);border:1px solid rgba(139,149,168,.2);}
+.info-txt{font-size:11px;color:var(--t2);line-height:1.6;}
+
+.heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;}
+.hm-cell{aspect-ratio:1;border-radius:3px;cursor:pointer;transition:opacity .15s;}
+.hm-cell:hover{opacity:.7;}
+
+.promo-prev{background:linear-gradient(135deg,#1a1814,#2d2921);border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;}
+.promo-prev::before{content:'';position:absolute;right:-20px;top:-20px;width:100px;height:100px;background:var(--g);opacity:.06;border-radius:50%;}
+.promo-prev-ic{font-size:24px;flex-shrink:0;}
+.promo-prev-text{flex:1;}
+.promo-prev-label{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--g);margin-bottom:3px;}
+.promo-prev-title{font-family:var(--fh);font-size:14px;font-weight:800;color:#f5f3ef;line-height:1.2;}
+.promo-prev-sub{font-size:10px;color:rgba(245,243,239,.5);margin-top:2px;}
+.promo-prev-cta{background:var(--g);color:#000;border:none;border-radius:20px;padding:6px 12px;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--fb);flex-shrink:0;}
+
+.plan-editor-card{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:12px;}
+.ticket-item{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:10px;cursor:pointer;transition:border-color .18s;}
+.ticket-item:hover{border-color:var(--bd2);}
+.ticket-item.t-open{border-left:3px solid var(--yellow);}
+.ticket-item.t-escalated{border-left:3px solid var(--red);}
+.ticket-item.t-resolved{border-left:3px solid var(--g);}
+
+.verif-item{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:10px;}
+.verif-item.v-pending{border-left:3px solid var(--yellow);}
+.verif-item.v-approved{border-left:3px solid var(--g);}
+.verif-item.v-rejected{border-left:3px solid var(--red);}
+
+.ck-row{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--t2);margin-bottom:5px;}
+.ck-ic{width:16px;height:16px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;}
+
+.flag-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--bd);}
+.flag-row:last-child{border-bottom:none;}
+.flag-ic{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.flag-info{flex:1;}
+.flag-name{font-size:12px;font-weight:700;}
+.flag-desc{font-size:10px;color:var(--t2);margin-top:2px;}
+
+.empty{text-align:center;padding:40px 16px;color:var(--t2);}
+.empty-ic{font-size:36px;margin-bottom:10px;}
+.empty-tt{font-family:var(--fh);font-size:14px;color:var(--tx);margin-bottom:4px;}
+.empty-sub{font-size:12px;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--s1);border:1px solid var(--bd2);padding:10px 18px;border-radius:20px;font-size:12px;font-weight:600;opacity:0;pointer-events:none;transition:all .25s;z-index:900;white-space:nowrap;box-shadow:0 8px 32px rgba(0,0,0,.7);display:flex;align-items:center;gap:7px;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+.store-section{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px;}
+.store-section-title{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t2);margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.mono{font-family:var(--fm);font-size:11px;color:var(--t2);}
+
+/* COUPON SPECIFIC */
+.coupon-card{background:var(--s2);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:10px;position:relative;overflow:hidden;}
+.coupon-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,var(--g));}
+.coupon-code{font-family:var(--fm);font-size:15px;font-weight:700;letter-spacing:.1em;color:var(--g);background:var(--gdim);padding:4px 10px;border-radius:6px;border:1px dashed rgba(0,226,122,.3);}
+.coupon-stat{text-align:center;padding:10px;background:var(--s3);border-radius:8px;}
+.coupon-stat-val{font-family:var(--fh);font-size:18px;font-weight:800;}
+.coupon-stat-lbl{font-size:9px;color:var(--t2);font-weight:600;margin-top:2px;}
+
+/* Password field with toggle */
+.pw-wrap{position:relative;}
+.pw-wrap .fi{padding-right:40px;}
+.pw-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--t2);font-size:14px;background:none;border:none;padding:4px;}
+.pw-eye:hover{color:var(--tx);}
+
+@media(min-width:640px){.fr3{grid-template-columns:repeat(3,1fr);}}
+@media(min-width:768px){
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+}
+</style>
+</head>
+<body>
+
+<header class="tb">
+  <button class="hb" id="HB" onclick="toggleSB()"><span></span><span></span><span></span></button>
+  <div class="tb-logo">StoreLink <span class="tb-logo-admin">ADMIN</span></div>
+  <div class="tb-sep"></div>
+  <div class="tb-env">⚡ Production</div>
+  <div class="tb-search">
+    <span class="tb-search-ic">🔍</span>
+    <input type="text" id="globalSearch" placeholder="Search users, stores, tickets…" oninput="doGlobalSearch()"/>
+  </div>
+  <div class="tb-r">
+    <div class="tb-notif-btn" onclick="showPage('support')" title="Open tickets">🔔<div class="tb-notif-dot"></div></div>
+    <div class="tb-av" title="Super Admin">SA</div>
+    
+    <button class="btn btn-ghost btn-sm" onclick="doAdminLogout()" title="Sign out" style="font-size:11px">⏻ Logout</button>
+  </div>
+</header>
+
+<div class="sb-bd" id="SBBd" onclick="closeSB()"></div>
+
+<aside class="sb" id="SB">
+  <div class="sb-inner">
+    <div class="sb-grp">Platform</div>
+    <div class="sb-item active" data-p="overview" onclick="showPage('overview',this)"><span class="sb-ic">📊</span>Overview</div>
+    <div class="sb-item" data-p="revenue" onclick="showPage('revenue',this)"><span class="sb-ic">💰</span>Revenue<span class="sb-badge g" id="mrrBadge">₦0</span></div>
+    <div class="sb-grp">Users</div>
+    <div class="sb-item" data-p="users" onclick="showPage('users',this)"><span class="sb-ic">👥</span>All Users<span class="sb-badge g" id="userBadge">0</span></div>
+    <div class="sb-item" data-p="verification" onclick="showPage('verification',this)"><span class="sb-ic">✅</span>Verification<span class="sb-badge y" id="verifBadge">0</span></div>
+    <div class="sb-item" data-p="stores" onclick="showPage('stores',this)"><span class="sb-ic">🏪</span>Stores</div>
+    <div class="sb-grp">Commerce</div>
+    <div class="sb-item" data-p="plans" onclick="showPage('plans',this)"><span class="sb-ic">💎</span>Plans &amp; Pricing</div>
+    <div class="sb-item" data-p="subscriptions" onclick="showPage('subscriptions',this)"><span class="sb-ic">🔄</span>Subscriptions</div>
+    <div class="sb-item" data-p="coupons" onclick="showPage('coupons',this)"><span class="sb-ic">🏷️</span>Coupons</div>
+    <div class="sb-grp">Engagement</div>
+    <div class="sb-item" data-p="promo" onclick="showPage('promo',this)"><span class="sb-ic">🎯</span>Promo Banners</div>
+    <div class="sb-item" data-p="announcements" onclick="showPage('announcements',this)"><span class="sb-ic">📣</span>Announcements</div>
+    <div class="sb-grp">Operations</div>
+    <div class="sb-item" data-p="support" onclick="showPage('support',this)"><span class="sb-ic">💬</span>Support<span class="sb-badge r" id="ticketBadge">0</span></div>
+    <div class="sb-item" data-p="analytics" onclick="showPage('analytics',this)"><span class="sb-ic">📈</span>Analytics</div>
+    <div class="sb-grp">System</div>
+    <div class="sb-item" data-p="settings" onclick="showPage('settings',this)"><span class="sb-ic">⚙️</span>Platform Settings</div>
+    <div class="sb-item" data-p="logs" onclick="showPage('logs',this)"><span class="sb-ic">📋</span>Audit Logs</div>
+  </div>
+  <div class="sb-footer">
+    <div class="sb-health">
+      <div class="sb-health-lbl">Platform Health</div>
+      <div class="sb-health-row"><span class="sb-health-k">Uptime</span><span class="sb-health-v g">99.97%</span></div>
+      <div class="sb-health-row"><span class="sb-health-k">API Latency</span><span class="sb-health-v">142ms</span></div>
+      <div class="sb-health-row"><span class="sb-health-k">Live Stores</span><span class="sb-health-v g" id="liveStoresSB">0</span></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main">
+
+<!-- OVERVIEW -->
+<div class="page active" id="page-overview"></div>
+<!-- REVENUE -->
+<div class="page" id="page-revenue"></div>
+
+<!-- USERS -->
+<div class="page" id="page-users">
+  <div class="ph">
+    <div><div class="ph-title">All Users</div><div class="ph-sub" id="userPageSub">Loading…</div></div>
+    <div class="ph-acts">
+      <input class="fi" style="width:160px;font-size:12px" id="userSearchBox" placeholder="🔍 Name / email" oninput="userPg=1;renderUsersTable()"/>
+      <select class="fs" style="width:110px;font-size:12px" id="userPlanFilter" onchange="userPg=1;renderUsersTable()">
+        <option value="all">All plans</option>
+        <option value="free">Free</option>
+        <option value="pro">Pro</option>
+        <option value="business">Business</option>
+      </select>
+      <select class="fs" style="width:100px;font-size:12px" id="userLimitSel" onchange="userPg=1;renderUsersTable()">
+        <option value="20">20/page</option>
+        <option value="50">50/page</option>
+        <option value="100">100/page</option>
+      </select>
+      <button class="btn btn-g btn-sm" onclick="openAddUserModal()">+ Add User</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap"><table><thead id="usersThead"></thead><tbody id="usersBody"></tbody></table></div>
+    <div class="pgn" id="userPgn"></div>
+  </div>
+</div>
+
+<!-- VERIFICATION -->
+<div class="page" id="page-verification">
+  <div class="ph">
+    <div><div class="ph-title">Store Verification</div><div class="ph-sub">Review seller verification requests</div></div>
+    <div class="ph-acts">
+      <div class="seg">
+        <button class="seg-btn active" onclick="setVerifFilter('pending',this)">Pending</button>
+        <button class="seg-btn" onclick="setVerifFilter('approved',this)">Approved</button>
+        <button class="seg-btn" onclick="setVerifFilter('rejected',this)">Rejected</button>
+      </div>
+      <select class="fs" style="width:100px;font-size:12px" id="verifLimitSel" onchange="verifPg=1;renderVerification()">
+        <option value="10">10/page</option>
+        <option value="25">25/page</option>
+        <option value="50">50/page</option>
+      </select>
+    </div>
+  </div>
+  <div class="info b"><span>ℹ️</span><div class="info-txt">Verified stores get a <strong style="color:var(--tx)">blue tick badge</strong>. Requirements: valid WhatsApp, at least 3 products, description filled in.</div></div>
+  <div id="verifList"></div>
+  <div id="verifPgn"></div>
+</div>
+
+<!-- STORES -->
+<div class="page" id="page-stores">
+  <div class="ph">
+    <div><div class="ph-title">All Stores</div><div class="ph-sub" id="storePageSub">Loading…</div></div>
+    <div class="ph-acts">
+      <input class="fi" style="width:160px;font-size:12px" id="storeSearchBox" placeholder="🔍 Store / owner" oninput="storePg=1;renderStoresTable()"/>
+      <select class="fs" style="width:110px;font-size:12px" id="storeStatusFilter" onchange="storePg=1;renderStoresTable()">
+        <option value="all">All status</option>
+        <option value="live">Live</option>
+        <option value="suspended">Suspended</option>
+        <option value="draft">Draft</option>
+      </select>
+      <select class="fs" style="width:100px;font-size:12px" id="storeLimitSel" onchange="storePg=1;renderStoresTable()">
+        <option value="20">20/page</option>
+        <option value="50">50/page</option>
+        <option value="100">100/page</option>
+      </select>
+    </div>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap"><table><thead id="storesThead"></thead><tbody id="storesBody"></tbody></table></div>
+    <div class="pgn" id="storePgn"></div>
+  </div>
+</div>
+
+<!-- PLANS -->
+<div class="page" id="page-plans">
+  <div class="ph">
+    <div><div class="ph-title">Plans &amp; Pricing</div><div class="ph-sub">Edit plan details, limits and features</div></div>
+    <button class="btn btn-g btn-sm" onclick="saveAllPlans()">💾 Save All Plans</button>
+  </div>
+  <div class="info y"><span>⚠️</span><div class="info-txt">Changes apply immediately to the live landing page and seller dashboards.</div></div>
+  <div id="plansEditor"></div>
+</div>
+
+<!-- SUBSCRIPTIONS -->
+<div class="page" id="page-subscriptions">
+  <div class="ph">
+    <div><div class="ph-title">Subscriptions</div><div class="ph-sub">Active, overdue and churned plans</div></div>
+    <div class="ph-acts">
+      <select class="fs" style="width:100px;font-size:12px" id="subLimitSel" onchange="subPg=1;renderSubscriptions()">
+        <option value="20">20/page</option>
+        <option value="50">50/page</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="exportSubscriptions()">⬇ Export CSV</button>
+    </div>
+  </div>
+  <div class="sg" id="subKpis"></div>
+  <div class="card">
+    <div class="ch">
+      <div class="ct">All Subscriptions</div>
+      <div class="seg">
+        <button class="seg-btn active" onclick="setSubFilter('all',this)">All</button>
+        <button class="seg-btn" onclick="setSubFilter('active',this)">Active</button>
+        <button class="seg-btn" onclick="setSubFilter('overdue',this)">Overdue</button>
+      </div>
+    </div>
+    <div class="tbl-wrap"><table><thead id="subsThead"></thead><tbody id="subsBody"></tbody></table></div>
+    <div class="pgn" id="subPgn"></div>
+  </div>
+</div>
+
+<!-- COUPONS -->
+<div class="page" id="page-coupons">
+  <div class="ph">
+    <div><div class="ph-title">Coupons</div><div class="ph-sub">Create and manage discount codes</div></div>
+    <button class="btn btn-g btn-sm" onclick="openCouponModal()">+ Create Coupon</button>
+  </div>
+  <div class="sg" id="couponKpis"></div>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <div class="ch">
+          <div class="ct">All Coupons</div>
+          <div class="seg">
+            <button class="seg-btn active" onclick="setCouponFilter('all',this)">All</button>
+            <button class="seg-btn" onclick="setCouponFilter('active',this)">Active</button>
+            <button class="seg-btn" onclick="setCouponFilter('expired',this)">Expired</button>
+          </div>
+        </div>
+        <div id="couponList" style="padding:8px 0"></div>
+        <div class="pgn" id="couponPgn"></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ct">Top Used Coupons</div></div>
+        <div class="cb" id="couponTop"></div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="ct">Usage Tips</div></div>
+        <div class="cb">
+          <div class="info g"><span>💡</span><div class="info-txt">Use <strong style="color:var(--tx)">plan-restricted</strong> coupons to drive upgrades — e.g. a Pro coupon only redeemable by free users.</div></div>
+          <div class="info b"><span>📌</span><div class="info-txt">Set a <strong style="color:var(--tx)">max uses</strong> to create scarcity. Leave blank for unlimited.</div></div>
+          <div class="info y"><span>⚠️</span><div class="info-txt">Expired coupons are automatically deactivated at midnight on their expiry date.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROMO BANNERS -->
+<div class="page" id="page-promo">
+  <div class="ph"><div><div class="ph-title">Promo Banner Control</div><div class="ph-sub">Push custom banners to stores &amp; dashboards</div></div></div>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ct">Design Promo Banner</div></div>
+        <div class="cb">
+          <div style="margin-bottom:14px">
+            <div class="fl" style="margin-bottom:7px">Live Preview</div>
+            <div class="promo-prev" id="promoPrevBox">
+              <div class="promo-prev-ic" id="ppIc">🔥</div>
+              <div class="promo-prev-text">
+                <div class="promo-prev-label" id="ppLabel">Limited Offer</div>
+                <div class="promo-prev-title" id="ppTitle">Up to 15% off iPhones this week</div>
+                <div class="promo-prev-sub" id="ppSub">Sealed · verified · warranty included</div>
+              </div>
+              <button class="promo-prev-cta" id="ppCta">Shop now</button>
+            </div>
+          </div>
+          <div class="fr">
+            <div class="fg"><label class="fl">Icon</label><input class="fi" id="pBannerIc" value="🔥" maxlength="4" oninput="livePromoPreview()"/></div>
+            <div class="fg"><label class="fl">Label</label><input class="fi" id="pBannerLabel" value="Limited Offer" oninput="livePromoPreview()"/></div>
+          </div>
+          <div class="fg"><label class="fl">Title</label><input class="fi" id="pBannerTitle" value="Up to 15% off iPhones this week" oninput="livePromoPreview()"/></div>
+          <div class="fg"><label class="fl">Subtitle</label><input class="fi" id="pBannerSub" value="Sealed · verified · warranty included" oninput="livePromoPreview()"/></div>
+          <div class="fg"><label class="fl">CTA Text</label><input class="fi" id="pBannerCta" value="Shop now" oninput="livePromoPreview()"/></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ct">Push Target</div></div>
+        <div class="cb">
+          <div class="fg"><label class="fl">Target Audience</label>
+            <select class="fs" id="pBannerTarget" onchange="handleBannerTargetChange()">
+              <option value="all">🌍 All sellers</option>
+              <option value="free">○ Free plan only</option>
+              <option value="pro">✅ Pro plan only</option>
+              <option value="business">💎 Business plan only</option>
+              <option value="paid">💳 All paid plans</option>
+              <option value="specific_user">👤 Specific user</option>
+              <option value="specific_store">🏪 Specific store</option>
+            </select>
+          </div>
+          <div class="fg" id="specificUserField" style="display:none"><label class="fl">User Email or ID</label><input class="fi" id="pBannerUserId" placeholder="tunde@gmail.com"/></div>
+          <div class="fg" id="specificStoreField" style="display:none"><label class="fl">Store Name or ID</label><input class="fi" id="pBannerStoreId" placeholder="Tunde Gadgets"/></div>
+          <div class="fg"><label class="fl">Display Location</label>
+            <select class="fs" id="pBannerLocation">
+              <option value="store_page">🏪 Store page only</option>
+              <option value="dashboard">📊 Seller dashboard only</option>
+              <option value="both">🔁 Both</option>
+            </select>
+          </div>
+          <div class="fg"><label class="fl">Duration</label>
+            <select class="fs" id="pBannerDuration">
+              <option value="24h">24 hours</option>
+              <option value="3d">3 days</option>
+              <option value="7d">7 days</option>
+              <option value="14d">14 days</option>
+              <option value="30d">30 days</option>
+              <option value="permanent">Permanent</option>
+            </select>
+          </div>
+          <div class="tog-row"><div><div class="tog-lbl">Allow sellers to dismiss</div></div><label class="tog"><input type="checkbox" id="pBannerDismissable" checked/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+          <button class="btn btn-g btn-lg" style="width:100%;justify-content:center;margin-top:16px" onclick="pushPromoBanner()">🚀 Push Banner Now</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="ct">Active Banners</div><div class="cs" id="activeBannersCount">0 active</div></div>
+        <div class="cb" id="activeBannersList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ANNOUNCEMENTS -->
+<div class="page" id="page-announcements">
+  <div class="ph"><div><div class="ph-title">Announcements</div><div class="ph-sub">Broadcast messages to sellers</div></div></div>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ct">Send Announcement</div></div>
+        <div class="cb">
+          <div class="fg"><label class="fl">Title</label><input class="fi" id="annTitle" placeholder="e.g. New Feature: Custom Domain"/></div>
+          <div class="fg"><label class="fl">Message</label><textarea class="ft" id="annMsg" style="min-height:90px" placeholder="Write your announcement…"></textarea></div>
+          <div class="fr">
+            <div class="fg"><label class="fl">Type</label>
+              <select class="fs" id="annType">
+                <option value="info">ℹ️ Info</option>
+                <option value="feature">🚀 New Feature</option>
+                <option value="maintenance">🔧 Maintenance</option>
+                <option value="promo">🎁 Promo</option>
+                <option value="urgent">🚨 Urgent</option>
+              </select>
+            </div>
+            <div class="fg"><label class="fl">Target Audience</label>
+              <select class="fs" id="annTarget">
+                <option value="all">All sellers</option>
+                <option value="pro">Pro plan only</option>
+                <option value="business">Business plan only</option>
+                <option value="free">Free plan only</option>
+              </select>
+            </div>
+          </div>
+          <div class="tog-row"><div><div class="tog-lbl">Send via WhatsApp</div></div><label class="tog"><input type="checkbox" id="annWA"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+          <div class="tog-row"><div><div class="tog-lbl">Show as dashboard banner</div></div><label class="tog"><input type="checkbox" id="annBanner" checked/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+          <button class="btn btn-g btn-lg" style="width:100%;justify-content:center;margin-top:14px" onclick="sendAnnouncement()">📣 Send Announcement</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ct">Sent Announcements</div></div>
+        <div class="cb" id="annHistory"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SUPPORT -->
+<div class="page" id="page-support">
+  <div class="ph">
+    <div><div class="ph-title">Customer Support</div><div class="ph-sub" id="supportSub">Loading…</div></div>
+    <div class="ph-acts">
+      <div class="seg">
+        <button class="seg-btn active" onclick="setTicketFilter('open',this)">Open</button>
+        <button class="seg-btn" onclick="setTicketFilter('escalated',this)">Escalated</button>
+        <button class="seg-btn" onclick="setTicketFilter('resolved',this)">Resolved</button>
+        <button class="seg-btn" onclick="setTicketFilter('all',this)">All</button>
+      </div>
+      <select class="fs" style="width:100px;font-size:12px" id="ticketLimitSel" onchange="ticketPg=1;renderTicketList()">
+        <option value="10">10/page</option>
+        <option value="25">25/page</option>
+        <option value="50">50/page</option>
+      </select>
+    </div>
+  </div>
+  <div class="sg">
+    <div class="sc" style="--c:var(--yellow)"><div class="sib" style="background:var(--ydim)">📬</div><div class="sv" id="tkOpen">0</div><div class="sl">Open</div></div>
+    <div class="sc" style="--c:var(--red)"><div class="sib" style="background:var(--rdim)">🔴</div><div class="sv" id="tkEsc">0</div><div class="sl">Escalated</div></div>
+    <div class="sc" style="--c:var(--g)"><div class="sib" style="background:var(--gdim)">✅</div><div class="sv" id="tkRes">0</div><div class="sl">Resolved</div></div>
+    <div class="sc" style="--c:var(--blue)"><div class="sib" style="background:var(--bdim)">⏱️</div><div class="sv">4h 12m</div><div class="sl">Avg Response</div></div>
+  </div>
+  <div id="ticketList"></div>
+  <div id="ticketPgn"></div>
+</div>
+
+<!-- ANALYTICS -->
+<div class="page" id="page-analytics"></div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-settings">
+  <div class="ph"><div><div class="ph-title">Platform Settings</div></div><button class="btn btn-g btn-sm" onclick="savePlatformSettings()">💾 Save Settings</button></div>
+  <div class="two-col">
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ct">Platform Info</div></div>
+        <div class="cb">
+          <div class="fg"><label class="fl">Platform Name</label><input class="fi" id="platName" value="StoreLink"/></div>
+          <div class="fg"><label class="fl">Support WhatsApp</label><input class="fi" id="platSupportWA" value="+2349012345678"/></div>
+          <div class="fg"><label class="fl">Support Email</label><input class="fi" id="platEmail" value="support@storelink.ng"/></div>
+          <div class="fr">
+            <div class="fg"><label class="fl">Trial Duration (days)</label><input class="fi" id="platTrial" type="number" value="90"/></div>
+            <div class="fg"><label class="fl">Max Free Products</label><input class="fi" id="platFreeProds" type="number" value="10"/></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="ct">Maintenance Mode</div></div>
+        <div class="cb">
+          <div class="tog-row"><div><div class="tog-lbl" style="color:var(--red)">🔧 Maintenance Mode</div><div class="tog-sub">Blocks all store pages</div></div><label class="tog"><input type="checkbox" id="maintenanceToggle"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+          <div class="fg" style="margin-top:10px"><label class="fl">Maintenance Message</label><textarea class="ft" id="maintenanceMsg" rows="2">We're upgrading the platform. Back in 30 minutes.</textarea></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ct">Feature Flags</div></div>
+        <div class="cb" id="featureFlagsUI"></div>
+      </div>
+      <div class="card">
+        <div class="ch"><div class="ct">Verification Requirements</div></div>
+        <div class="cb">
+          <div class="tog-row"><div><div class="tog-lbl">Valid WhatsApp number</div></div><label class="tog"><input type="checkbox" checked id="vreqWA"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+          <div class="tog-row"><div><div class="tog-lbl">Minimum 3 active products</div></div><label class="tog"><input type="checkbox" checked id="vreqProds"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+          <div class="tog-row"><div><div class="tog-lbl">Store description filled in</div></div><label class="tog"><input type="checkbox" checked id="vreqDesc"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+          <div class="tog-row"><div><div class="tog-lbl">Minimum 30 store visits</div></div><label class="tog"><input type="checkbox" id="vreqVisits"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+          <div class="tog-row"><div><div class="tog-lbl">Manual review by admin</div></div><label class="tog"><input type="checkbox" checked id="vreqManual"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUDIT LOGS -->
+<div class="page" id="page-logs">
+  <div class="ph">
+    <div><div class="ph-title">Audit Logs</div></div>
+    <div class="ph-acts">
+      <select class="fs" style="width:100px;font-size:12px" id="logLimitSel" onchange="logPg=1;renderLogs()">
+        <option value="25">25/page</option>
+        <option value="50">50/page</option>
+        <option value="100">100/page</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="exportLogs()">⬇ Export</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap"><table><thead id="logsThead"></thead><tbody id="logsBody"></tbody></table></div>
+    <div class="pgn" id="logPgn"></div>
+  </div>
+</div>
+
+</main>
+
+<!-- ════ MODALS ════ -->
+
+<!-- ADD / EDIT USER -->
+<div class="modal-bg" id="modalUser">
+<div class="modal-sh">
+  <div class="mhdl"></div>
+  <div class="mhd"><div class="mht" id="modalUserTitle">Add User</div><button class="mx" onclick="closeModal('modalUser')">✕</button></div>
+  <div class="mb">
+    <div class="fr">
+      <div class="fg"><label class="fl">Full Name</label><input class="fi" id="uName" placeholder="e.g. Tunde Adewale"/></div>
+      <div class="fg"><label class="fl">Email</label><input class="fi" id="uEmail" type="email" placeholder="tunde@gmail.com"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl">WhatsApp</label><input class="fi" id="uWA" placeholder="+2347038947947"/></div>
+      <div class="fg"><label class="fl">City</label><input class="fi" id="uCity" placeholder="Lagos"/></div>
+    </div>
+    <div class="fg" id="uPasswordGroup">
+      <label class="fl">Password <span style="color:var(--red)">*</span></label>
+      <div class="pw-wrap">
+        <input class="fi" id="uPassword" type="password" placeholder="Set account password…"/>
+        <button class="pw-eye" type="button" onclick="togglePwEye('uPassword',this)">👁</button>
+      </div>
+      <div class="fhint">Required for new accounts. Min 8 characters.</div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl">Plan</label>
+        <select class="fs" id="uPlan">
+          <option value="free">Free</option>
+          <option value="pro">Pro</option>
+          <option value="business">Business</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">Role</label>
+        <select class="fs" id="uRole">
+          <option value="seller">Seller</option>
+          <option value="moderator">Moderator</option>
+          <option value="editor">Editor</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg"><label class="fl">Status</label>
+      <select class="fs" id="uStatus">
+        <option value="active">Active</option>
+        <option value="suspended">Suspended</option>
+        <option value="banned">Banned</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">Plan Expiry Date</label><input class="fi" id="uPlanExpiry" type="date"/><div class="fhint">Leave blank for default billing cycle.</div></div>
+    <div class="fg"><label class="fl">Internal Notes</label><textarea class="ft" id="uNotes" rows="2" placeholder="Admin notes…"></textarea></div>
+  </div>
+  <div class="mft">
+    <button class="btn btn-ghost btn-sm" onclick="closeModal('modalUser')">Cancel</button>
+    <button class="btn btn-g btn-sm" onclick="saveUser()">Save User</button>
+  </div>
+</div>
+</div>
+
+<!-- STORE EDITOR -->
+<div class="modal-bg" id="modalStore">
+<div class="modal-sh" style="max-width:600px">
+  <div class="mhdl"></div>
+  <div class="mhd"><div class="mht" id="modalStoreTitle">Edit Store</div><button class="mx" onclick="closeModal('modalStore')">✕</button></div>
+  <div class="mb">
+    <div class="info y"><span>⚠️</span><div class="info-txt">Admin override — changes push directly to the store.</div></div>
+    <div class="store-section">
+      <div class="store-section-title">🏪 Store Identity</div>
+      <div class="fr">
+        <div class="fg"><label class="fl">Store Name</label><input class="fi" id="stName"/></div>
+        <div class="fg"><label class="fl">Emoji</label><input class="fi" id="stEmoji" maxlength="4"/></div>
+      </div>
+      <div class="fr">
+        <div class="fg"><label class="fl">Store Type</label>
+          <select class="fs" id="stType">
+            <option value="ecommerce">🛍️ E-Commerce</option>
+            <option value="services">🛠️ Services</option>
+            <option value="health">🏥 Health</option>
+            <option value="coach">🎯 Coach</option>
+            <option value="food">🍽️ Food</option>
+            <option value="fashion">👗 Fashion</option>
+            <option value="beauty">💄 Beauty</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">City</label><input class="fi" id="stCity"/></div>
+      </div>
+      <div class="fg"><label class="fl">WhatsApp Number</label><input class="fi" id="stWA"/></div>
+    </div>
+    <div class="store-section">
+      <div class="store-section-title">🎨 Store Page Content</div>
+      <div class="fg"><label class="fl">Hero Title</label><input class="fi" id="stHeroTitle"/></div>
+      <div class="fg"><label class="fl">Hero Subtitle</label><textarea class="ft" id="stHeroSub" rows="2"></textarea></div>
+    </div>
+    <div class="store-section">
+      <div class="store-section-title">⚙️ Preferences</div>
+      <div class="tog-row"><div><div class="tog-lbl">Store is live</div></div><label class="tog"><input type="checkbox" id="stLive"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+      <div class="tog-row"><div><div class="tog-lbl">Show prices publicly</div></div><label class="tog"><input type="checkbox" id="stPrices"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+      <div class="tog-row"><div><div class="tog-lbl">Enable buyer cart</div></div><label class="tog"><input type="checkbox" id="stCart"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+    </div>
+    <div class="store-section">
+      <div class="store-section-title">📊 Admin Override</div>
+      <div class="fr">
+        <div class="fg"><label class="fl">Override Plan</label>
+          <select class="fs" id="stPlanOverride">
+            <option value="">— None —</option>
+            <option value="free">Force Free</option>
+            <option value="pro">Force Pro</option>
+            <option value="business">Force Business</option>
+          </select>
+        </div>
+        <div class="fg"><label class="fl">Verified Badge</label>
+          <select class="fs" id="stVerified">
+            <option value="false">Not verified</option>
+            <option value="true">✓ Verified</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mft">
+    <button class="btn btn-ghost btn-sm" onclick="closeModal('modalStore')">Cancel</button>
+    <button class="btn btn-g btn-sm" onclick="saveStoreEdit()">💾 Save Store</button>
+  </div>
+</div>
+</div>
+
+<!-- CHANGE PLAN -->
+<div class="modal-bg" id="modalPlan">
+<div class="modal-sh" style="max-width:400px">
+  <div class="mhdl"></div>
+  <div class="mhd"><div class="mht">Change Plan</div><button class="mx" onclick="closeModal('modalPlan')">✕</button></div>
+  <div class="mb">
+    <div class="fg"><div class="fl" style="margin-bottom:8px">Changing plan for:</div><div style="font-size:14px;font-weight:700" id="planChangeUserName">—</div></div>
+    <div class="fg"><label class="fl">New Plan</label>
+      <select class="fs" id="newPlanSel">
+        <option value="free">Free — ₦0/mo</option>
+        <option value="pro">Pro — ₦5,000/mo</option>
+        <option value="business">Business — ₦12,000/mo</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">Reason (internal)</label><input class="fi" id="planChangeReason" placeholder="e.g. Paid via bank transfer"/></div>
+    <div class="fg"><label class="fl">New Expiry Date</label><input class="fi" id="newPlanExpiry" type="date"/></div>
+    <div class="tog-row"><div><div class="tog-lbl">Send WhatsApp notification</div></div><label class="tog"><input type="checkbox" id="planChangeNotify" checked/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+  </div>
+  <div class="mft">
+    <button class="btn btn-ghost btn-sm" onclick="closeModal('modalPlan')">Cancel</button>
+    <button class="btn btn-g btn-sm" onclick="confirmPlanChange()">Confirm</button>
+  </div>
+</div>
+</div>
+
+<!-- SUSPEND USER -->
+<div class="modal-bg" id="modalSuspend">
+<div class="modal-sh" style="max-width:400px">
+  <div class="mhdl"></div>
+  <div class="mhd"><div class="mht" id="suspendTitle">Suspend User</div><button class="mx" onclick="closeModal('modalSuspend')">✕</button></div>
+  <div class="mb">
+    <div class="info r"><span>⚠️</span><div class="info-txt">This will restrict access and take their store(s) offline.</div></div>
+    <div class="fg"><label class="fl">Reason</label>
+      <select class="fs" id="suspendReason">
+        <option>Violation of Terms of Service</option>
+        <option>Fraudulent activity detected</option>
+        <option>Unpaid subscription</option>
+        <option>Spam / fake products</option>
+        <option>User requested suspension</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="fg"><label class="fl">Internal Note</label><textarea class="ft" id="suspendNote" rows="2" placeholder="Admin note…"></textarea></div>
+  </div>
+  <div class="mft">
+    <button class="btn btn-ghost btn-sm" onclick="closeModal('modalSuspend')">Cancel</button>
+    <button class="btn btn-red btn-sm" onclick="confirmSuspend()">Confirm</button>
+  </div>
+</div>
+</div>
+
+<!-- TICKET REPLY -->
+<div class="modal-bg" id="modalTicket">
+<div class="modal-sh" style="max-width:560px">
+  <div class="mhdl"></div>
+  <div class="mhd"><div class="mht" id="ticketModalTitle">Ticket</div><button class="mx" onclick="closeModal('modalTicket')">✕</button></div>
+  <div class="mb">
+    <div class="card" style="background:var(--s2);margin-bottom:12px"><div class="cb" id="ticketDetailBody"></div></div>
+    <div class="fg"><label class="fl">Reply</label><textarea class="ft" id="ticketReply" style="min-height:80px" placeholder="Write your reply…"></textarea></div>
+    <div class="fr">
+      <div class="fg"><label class="fl">Status</label>
+        <select class="fs" id="ticketStatusSel">
+          <option value="open">Open</option>
+          <option value="escalated">Escalated</option>
+          <option value="resolved">Resolved ✓</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">Priority</label>
+        <select class="fs" id="ticketPriority">
+          <option value="normal">Normal</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent 🚨</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="mft">
+    <button class="btn btn-red btn-sm" onclick="escalateTicket()">🚨 Escalate</button>
+    <button class="btn btn-ghost btn-sm" onclick="closeModal('modalTicket')">Cancel</button>
+    <button class="btn btn-g btn-sm" onclick="replyTicket()">Send Reply</button>
+  </div>
+</div>
+</div>
+
+<!-- VERIF REVIEW -->
+<div class="modal-bg" id="modalVerif">
+<div class="modal-sh" style="max-width:480px">
+  <div class="mhdl"></div>
+  <div class="mhd"><div class="mht">Review Verification</div><button class="mx" onclick="closeModal('modalVerif')">✕</button></div>
+  <div class="mb" id="verifModalBody"></div>
+  <div class="mft">
+    <button class="btn btn-red btn-sm" onclick="rejectVerif()">✕ Reject</button>
+    <button class="btn btn-ghost btn-sm" onclick="closeModal('modalVerif')">Cancel</button>
+    <button class="btn btn-g btn-sm" onclick="approveVerif()">✓ Approve</button>
+  </div>
+</div>
+</div>
+
+<!-- COUPON MODAL -->
+<div class="modal-bg" id="modalCoupon">
+<div class="modal-sh" style="max-width:520px">
+  <div class="mhdl"></div>
+  <div class="mhd"><div class="mht" id="couponModalTitle">Create Coupon</div><button class="mx" onclick="closeModal('modalCoupon')">✕</button></div>
+  <div class="mb">
+    <div class="fr">
+      <div class="fg"><label class="fl">Coupon Code <span style="color:var(--red)">*</span></label><input class="fi" id="cpCode" placeholder="e.g. SAVE30" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"/></div>
+      <div class="fg" style="display:flex;flex-direction:column;justify-content:flex-end">
+        <button class="btn btn-ghost btn-sm" style="height:40px" onclick="generateCouponCode()">⚡ Auto-generate</button>
+      </div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl">Discount Type</label>
+        <select class="fs" id="cpType" onchange="updateCpPlaceholder()">
+          <option value="percent">Percentage (%)</option>
+          <option value="fixed">Fixed Amount (₦)</option>
+          <option value="months">Free Months</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">Discount Value <span style="color:var(--red)">*</span></label><input class="fi" id="cpValue" type="number" min="1" placeholder="e.g. 30"/></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl">Applicable Plan</label>
+        <select class="fs" id="cpPlan">
+          <option value="all">All plans</option>
+          <option value="pro">Pro only</option>
+          <option value="business">Business only</option>
+          <option value="pro,business">Pro + Business</option>
+        </select>
+      </div>
+      <div class="fg"><label class="fl">Eligible Users</label>
+        <select class="fs" id="cpEligible">
+          <option value="all">Everyone</option>
+          <option value="free">Free plan users</option>
+          <option value="pro">Pro users</option>
+          <option value="new">New signups only</option>
+        </select>
+      </div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl">Max Uses</label><input class="fi" id="cpMaxUses" type="number" min="1" placeholder="Leave blank = unlimited"/></div>
+      <div class="fg"><label class="fl">Per User Limit</label>
+        <select class="fs" id="cpPerUser">
+          <option value="1">1 use per user</option>
+          <option value="3">3 uses per user</option>
+          <option value="unlimited">Unlimited</option>
+        </select>
+      </div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl">Start Date</label><input class="fi" id="cpStart" type="date"/></div>
+      <div class="fg"><label class="fl">Expiry Date</label><input class="fi" id="cpExpiry" type="date"/><div class="fhint">Leave blank = no expiry</div></div>
+    </div>
+    <div class="fg"><label class="fl">Description (internal)</label><input class="fi" id="cpDesc" placeholder="e.g. Ramadan promo — pro plan 30% off"/></div>
+    <div class="tog-row"><div><div class="tog-lbl">Active immediately</div><div class="tog-sub">Disable to save as draft</div></div><label class="tog"><input type="checkbox" id="cpActive" checked/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+    <div class="tog-row"><div><div class="tog-lbl">First-time users only</div><div class="tog-sub">Reject if user has any prior subscription</div></div><label class="tog"><input type="checkbox" id="cpFirstTime"/><div class="tog-tr"><div class="tog-th"></div></div></label></div>
+  </div>
+  <div class="mft">
+    <button class="btn btn-ghost btn-sm" onclick="closeModal('modalCoupon')">Cancel</button>
+    <button class="btn btn-g btn-sm" onclick="saveCoupon()">💾 Save Coupon</button>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toastEl"><span id="toastIc"></span><span id="toastMsg"></span></div>
+
+<script type="module" src="/js/controllers/admin-controller.js"></script>
+</body>
+</html>

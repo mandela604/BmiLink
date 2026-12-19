@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Store theme — BmiLink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="card">
+  <div class="brand">Bmi<span>Link</span></div>
+  <h1>Store theme</h1>
+  <p class="sub">Pick your storefront accent color. It applies to buttons, badges and highlights on your public store.</p>
+
+  <div id="msg" class="msg"></div>
+
+  <form id="themeForm">
+    <div class="field">
+      <label for="accent">Accent color</label>
+      <input id="accent" type="color" value="#00e27a">
+    </div>
+    <button id="saveBtn" type="submit">Save theme</button>
+  </form>
+
+  <div class="foot"><a href="/seller-dashboard.html">Back to dashboard</a></div>
+</div>
+<script type="module" src="/js/controllers/store-theme-controller.js"></script>
+</body>
+</html>
